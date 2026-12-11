@@ -3,7 +3,7 @@
     "appName": "E视界",
     "webDir": "public",
     "server": {
-        "url": "http://donggua.19801005.xyz",
+        "url": "http://donggua.19801005.xyz:23000",
         "cleartext": true
     },
     "plugins": {
