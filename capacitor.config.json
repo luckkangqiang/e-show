@@ -4,7 +4,11 @@
     "webDir": "public",
     "server": {
         "url": "http://donggua.19801005.xyz:23000",
-        "cleartext": true
+        "cleartext": true,
+        "errorPath": "app-setup.html",
+        "allowNavigation": [
+            "*"
+        ]
     },
     "plugins": {
         "SystemBars": {
