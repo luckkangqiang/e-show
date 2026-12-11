@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务器设置</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            background: #141414; color: #eee; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+            display: flex; align-items: center; justify-content: center; padding: 24px;
+        }
+        .box { width: 100%; max-width: 620px; background: #1c1c1e; border: 1px solid #2e2e31; border-radius: 16px; padding: 28px; }
+        h1 { font-size: 22px; margin-bottom: 10px; color: #e50914; }
+        #msg { color: #9a9a9f; font-size: 15px; line-height: 1.6; margin-bottom: 18px; }
+        input {
+            width: 100%; padding: 14px 16px; font-size: 18px; color: #fff; background: #0e0e10;
+            border: 2px solid #3a3a3e; border-radius: 10px; outline: none;
+        }
+        input:focus { border-color: #e50914; }
+        .row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+        button {
+            flex: 1 1 auto; min-width: 120px; padding: 14px 16px; font-size: 16px; font-weight: 700;
+            color: #fff; background: #2f2f33; border: none; border-radius: 10px; cursor: pointer;
+        }
+        button.primary { background: #e50914; }
+        button:focus { outline: 3px solid #ffb3b8; outline-offset: 2px; }
+        #state { margin-top: 14px; font-size: 13px; color: #7d7d84; word-break: break-all; line-height: 1.6; }
+    </style>
+</head>
+
+<body>
+    <div class="box">
+        <h1>服务器设置</h1>
+        <p id="msg">正在连接默认地址…</p>
+        <input id="url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="http://192.168.8.189:23000">
+        <div class="row">
+            <button id="go" class="primary">进入</button>
+            <button id="retry">重试默认地址</button>
+            <button id="clr">清除已保存</button>
+        </div>
+        <p id="state"></p>
+    </div>
+
+    <script>
+        (function () {
+            // 与 capacitor.config.json 的 server.url 保持一致，仅用于“重试默认地址”按钮
+            var DEFAULT_URL = 'http://donggua.19801005.xyz:23000';
+            var KEY = 'dg_server_url';   // 记住的用户地址（本 localhost 域，持久保存）
+            var TRIED = 'dg_tried_once'; // 防死循环：本次会话已经自动跳过一次
+            var input = document.getElementById('url');
+            var msg = document.getElementById('msg');
+            var state = document.getElementById('state');
+
+            function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+            function set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } }
+            function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+            function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { } }
+
+            function norm(v) {
+                v = (v || '').trim();
+                if (!v) return null;
+                if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'http://' + v;
+                return v.replace(/\/+$/, '');
+            }
+
+            function go(v, why) {
+                state.textContent = (why ? why + ' · ' : '') + '→ ' + v;
+                setTimeout(function () { window.location.replace(v); }, 400);
+            }
+
+            var saved = norm(get(KEY));
+
+            // 1) 用户填过一次地址：直接进（默认地址不通才会走到这页）
+            if (saved && !ssGet(TRIED)) {
+                ssSet(TRIED, '1');
+                msg.textContent = '使用上次保存的地址连接：';
+                showForm(saved);
+                go(saved, '已保存');
+                return;
+            }
+
+            // 2) 没有可用地址，或保存的地址也失败了：停在表单
+            msg.textContent = ssGet(TRIED)
+                ? '保存的地址也连不上，请确认端口、或换一个地址。'
+                : '默认地址连不上。请填写你的服务器地址（含端口），例如 http://192.168.8.189:23000';
+            showForm(saved || DEFAULT_URL);
+
+            function showForm(prefill) {
+                input.value = prefill || '';
+                state.textContent = '默认地址：' + DEFAULT_URL + (saved ? '   已保存：' + saved : '   尚未保存地址');
+                document.getElementById('go').onclick = function () {
+                    var v = norm(input.value);
+                    if (!v) { state.textContent = '请输入地址'; return; }
+                    set(KEY, v);
+                    ssSet(TRIED, '1');
+                    go(v, '已保存');
+                };
+                document.getElementById('retry').onclick = function () {
+                    ssSet(TRIED, '');
+                    go(DEFAULT_URL, '重试默认');
+                };
+                document.getElementById('clr').onclick = function () {
+                    set(KEY, null); ssSet(TRIED, '');
+                    state.textContent = '已清除保存的地址，下次将先试默认地址';
+                    input.value = DEFAULT_URL;
+                };
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.keyCode === 13) document.getElementById('go').click();
+                });
+                setTimeout(function () { try { input.focus(); } catch (e) { } }, 100);
+            }
+        })();
+    </script>
+</body>
+
+</html>
